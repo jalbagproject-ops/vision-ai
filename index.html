@@ -127,6 +127,10 @@ style="display:none;width:100%;border-radius:14px;margin:12px 0">
 
 <script>
 const canvas=document.getElementById("canvas");
+  const videoPreview=document.getElementById("videoPreview");
+let polling=false;
+let activeJobId=null;
+let videoUrl=null;
 const ctx=canvas.getContext("2d");
 const promptEl=document.getElementById("prompt");
 const themeEl=document.getElementById("theme");
