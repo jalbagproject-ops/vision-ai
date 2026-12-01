@@ -305,90 +305,90 @@ styleEl.onchange=preview;
 cameraEl.onchange=preview;
 promptEl.oninput=preview;
 
-generateBtn.onclick=()=>{
-const prompt=promptEl.value.trim();
+generateBtn.onclick=async()=>{
+  const prompt=promptEl.value.trim();
 
-if(!prompt){
-statusEl.textContent="Enter a prompt first.";
-return;
-}
+  if(!prompt){
+    statusEl.textContent="Enter a prompt first.";
+    return;
+  }
 
-if(!canvas.captureStream||!window.MediaRecorder){
-statusEl.textContent="Video export is not supported in this browser.";
-return;
-}
+  polling=true;
+  generateBtn.disabled=true;
+  stopBtn.disabled=false;
+  downloadBtn.disabled=true;
+  videoPreview.style.display="none";
 
-chunks=[];
-stopped=false;
-downloadBtn.disabled=true;
-generateBtn.disabled=true;
-stopBtn.disabled=false;
+  try{
+    statusEl.textContent="Sending prompt to AI...";
 
-stream=canvas.captureStream(30);
-let mime="";
+    const response=await fetch("/api/video",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        prompt,
+        duration:durationEl.value,
+        ratio:ratioEl.value
+      })
+    });
 
-for(const type of ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"]){
-if(MediaRecorder.isTypeSupported(type)){mime=type;break}
-}
+    const result=await response.json();
 
-recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+    if(!response.ok) throw new Error(result.error||"Generation request failed.");
+    if(!result.id) throw new Error("No video job ID received.");
 
-recorder.ondataavailable=e=>{
-if(e.data.size)chunks.push(e.data);
-};
+    activeJobId=result.id;
+    statusEl.textContent="AI is creating your video...";
 
-recorder.onstop=()=>{
-if(stream)stream.getTracks().forEach(track=>track.stop());
-generateBtn.disabled=false;
-stopBtn.disabled=true;
+    for(let i=0;i<60&&polling;i++){
+      await new Promise(resolve=>setTimeout(resolve,5000));
 
-if(chunks.length===0){
-statusEl.textContent="No video data recorded.";
-return;
-}
+      if(!polling) break;
 
-const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
-const url=URL.createObjectURL(blob);
+      const check=await fetch(
+        "/api/video?id="+encodeURIComponent(activeJobId)
+      );
 
-downloadBtn.disabled=false;
-downloadBtn.onclick=()=>{
-const a=document.createElement("a");
-a.href=url;
-a.download="motionai-video.webm";
-a.click();
-};
+      const data=await check.json();
 
-statusEl.textContent="Video created! Ready to download.";
-};
+      if(!check.ok) throw new Error(data.error||"Status check failed.");
 
-recorder.start();
+      if(data.status==="complete"){
+        videoUrl=data.downloads?.[0]?.url||data.download?.url;
 
-let start=performance.now();
-let seconds=Number(durationEl.value);
+        if(!videoUrl) throw new Error("Video finished, but no download link was returned.");
 
-function frame(now){
-if(stopped)return;
-let elapsed=(now-start)/1000;
-draw(elapsed);
+        videoPreview.src=videoUrl;
+        videoPreview.style.display="block";
+        canvas.style.display="none";
+        downloadBtn.disabled=false;
+        statusEl.textContent="Your AI video is ready!";
+        break;
+      }
 
-statusEl.textContent="Creating video · "+Math.min(seconds,Math.floor(elapsed))+" / "+seconds+" seconds";
+      if(data.status==="error"||data.status==="canceled"){
+        throw new Error("Video generation failed. Please check your API account.");
+      }
 
-if(elapsed>=seconds){
-recorder.stop();
-return;
-}
+      statusEl.textContent="AI is rendering your video... ("+(i+1)+"/60)";
+    }
 
-raf=requestAnimationFrame(frame);
-}
+    if(polling&&videoPreview.style.display==="none"){
+      statusEl.textContent="Still processing. Try checking again later.";
+    }
 
-raf=requestAnimationFrame(frame);
+  }catch(error){
+    statusEl.textContent=error.message;
+  }finally{
+    polling=false;
+    generateBtn.disabled=false;
+    stopBtn.disabled=true;
+  }
 };
 
 stopBtn.onclick=()=>{
-stopped=true;
-if(raf)cancelAnimationFrame(raf);
-if(recorder&&recorder.state!=="inactive")recorder.stop();
-statusEl.textContent="Stopped.";
+  polling=false;
+  statusEl.textContent="Stopped checking. The AI job may still continue.";
 };
 
 resizeCanvas();
