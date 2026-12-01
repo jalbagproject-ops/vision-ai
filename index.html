@@ -2,12 +2,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vision AI - Text to Video</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vision AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#08090d;color:#f5f5f5;
+  font-family:Arial,sans-serif;min-height:100vh
+}
+nav{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:20px 7%;border-bottom:1px solid #20212a
+}
+.logo{font-size:23px;font-weight:800;letter-spacing:-1px}
+.logo span{color:#8b5cf6}
+.navtag{color:#a1a1aa;font-size:13px}
+main{max-width:900px;margin:65px auto;padding:20px}
+.hero{text-align:center;margin-bottom:40px}
+.badge{
+  display:inline-block;border:1px solid #373044;
+  color:#c4b5fd;padding:8px 14px;border-radius:30px;
+  font-size:12px;margin-bottom:20px
+}
+h1{font-size:clamp(36px,7vw,60px);letter-spacing:-2px}
+h1 span{color:#a78bfa}
+.hero p{color:#9ca3af;margin-top:15px;line-height:1.6}
+.panel{
+  background:#111219;border:1px solid #272735;
+  border-radius:20px;padding:24px
+}
+label{display:block;margin-bottom:12px;font-size:14px;font-weight:600}
+textarea{
+  width:100%;height:150px;background:#090a10;
+  border:1px solid #30303c;border-radius:12px;
+  color:white;padding:16px;font-size:15px;
+  resize:vertical;outline:none
+}
+textarea:focus{border-color:#8b5cf6}
+textarea::placeholder{color:#71717a}
+.settings{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:16px;margin-top:22px
+}
+select{
+  width:100%;padding:13px;background:#090a10;
+  color:white;border:1px solid #30303c;
+  border-radius:10px;font-size:14px
+}
+button{
+  width:100%;margin-top:24px;padding:16px;
+  border:0;border-radius:12px;
+  background:linear-gradient(90deg,#7c3aed,#a855f7);
+  color:white;font-size:16px;font-weight:bold;
+  cursor:pointer
+}
+button:hover{opacity:.9}
+#status{
+  text-align:center;margin-top:20px;
+  color:#c4b5fd;line-height:1.6
+}
+footer{text-align:center;color:#52525b;font-size:12px;padding:30px}
+@media(max-width:600px){
+  main{margin:35px auto;padding:15px}
+  .settings{grid-template-columns:1fr}
+  nav{padding:18px 5%}
+}
+</style>
 </head>
 <body>
-  <h1>Vision AI</h1>
-  <p>Turn your imagination into video.</p>
+
+<nav>
+  <div class="logo">VISION<span>AI</span></div>
+  <div class="navtag">AI VIDEO STUDIO</div>
+</nav>
+
+<main>
+  <div class="hero">
+    <div class="badge">✦ YOUR AI CREATIVE STUDIO</div>
+    <h1>Ideas into <span>motion.</span></h1>
+    <p>Describe your imagination. Create videos with AI.</p>
+  </div>
+
+  <div class="panel">
+    <label for="prompt">Describe your video</label>
+    <textarea id="prompt" placeholder="A cinematic shot of a futuristic city at night, neon lights reflecting on rain-soaked streets, slow camera movement..."></textarea>
+
+    <div class="settings">
+      <div>
+        <label for="ratio">Aspect Ratio</label>
+        <select id="ratio">
+          <option value="16:9">16:9 Landscape</option>
+          <option value="9:16">9:16 Portrait</option>
+          <option value="1:1">1:1 Square</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="quality">Video Quality</label>
+        <select id="quality">
+          <option value="720p">720p</option>
+          <option value="1080p">1080p</option>
+        </select>
+      </div>
+    </div>
+
+    <button onclick="generate()">✦ Generate Video</button>
+    <div id="status"></div>
+  </div>
+</main>
+
+<footer>VISION AI · CREATE WITHOUT LIMITS</footer>
+
+<script>
+function generate(){
+  const prompt=document.getElementById('prompt').value.trim();
+  const status=document.getElementById('status');
+
+  if(!prompt){
+    status.textContent="Please describe your video first.";
+    return;
+  }
+
+  status.textContent="Your interface is working! AI generation API will be connected next.";
+}
+</script>
+
 </body>
 </html>
+
