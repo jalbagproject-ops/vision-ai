@@ -1,1 +1,391 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MotionAI Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b14;color:#f5f7ff;font-family:system-ui,Arial,sans-serif}
+header{padding:22px;text-align:center;border-bottom:1px solid #20283a}
+header h1{margin:0;font-size:28px;letter-spacing:1px}
+header p{color:#9ba7c1;margin:6px}
+main{max-width:1050px;margin:auto;padding:18px}
+.panel{background:#121827;border:1px solid #253149;border-radius:18px;padding:20px;margin-bottom:18px}
+label{display:block;margin:12px 0 6px;color:#c4cbe0;font-size:14px}
+textarea,select{width:100%;background:#080e1c;color:white;border:1px solid #33425d;border-radius:10px;padding:12px;font-size:16px}
+textarea{resize:vertical}
+button{padding:13px;border:0;border-radius:11px;background:linear-gradient(120deg,#6366f1,#8b5cf6);color:white;font-weight:700;font-size:15px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+canvas{display:block;width:100%;height:auto;background:#050711;border-radius:14px;margin:12px 0}
+.actions{display:flex;gap:10px}
+.actions button{flex:1}
+#status{text-align:center;color:#a5b4fc;padding:10px}
+.small{color:#94a3b8;font-size:12px}
+.secondary{background:#26334c}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:10px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>✦ MotionAI Studio</h1>
+<p>Bring your words to life.</p>
+</header>
+
+<main>
+<section class="panel">
+
+<label for="prompt">Your creative prompt</label>
+<textarea id="prompt" rows="4" placeholder="A futuristic city at night, glowing neon lights, drifting clouds..."></textarea>
+
+<button id="enhance" class="secondary" style="width:100%;margin-top:10px">
+✦ Enhance Prompt
+</button>
+
+<div class="grid">
+<div>
+<label>Visual theme</label>
+<select id="theme">
+<option value="cinematic">Cinematic</option>
+<option value="space">Deep Space</option>
+<option value="sunset">Sunset</option>
+<option value="nature">Nature</option>
+<option value="neon">Neon</option>
+</select>
+</div>
+
+<div>
+<label>Visual style</label>
+<select id="style">
+<option value="realistic">Photorealistic</option>
+<option value="cinematic">Movie Cinematic</option>
+<option value="anime">Anime</option>
+<option value="fantasy">Fantasy</option>
+<option value="animation">3D Animation</option>
+</select>
+</div>
+
+<div>
+<label>Aspect ratio</label>
+<select id="ratio">
+<option value="16:9">Landscape · 16:9</option>
+<option value="9:16">Portrait · 9:16</option>
+<option value="1:1">Square · 1:1</option>
+</select>
+</div>
+
+<div>
+<label>Duration</label>
+<select id="duration">
+<option value="5">5 seconds</option>
+<option value="10">10 seconds</option>
+<option value="15">15 seconds</option>
+</select>
+</div>
+
+<div>
+<label>Motion</label>
+<select id="motion">
+<option value="float">Floating</option>
+<option value="zoom">Slow zoom</option>
+<option value="drift">Drifting</option>
+</select>
+</div>
+
+<div>
+<label>Camera movement</label>
+<select id="camera">
+<option value="slow aerial movement">Aerial</option>
+<option value="slow forward dolly">Forward</option>
+<option value="smooth orbiting movement">Orbit</option>
+<option value="cinematic panning movement">Pan</option>
+<option value="static camera">Static</option>
+</select>
+</div>
+</div>
+
+<button id="generate" style="width:100%;margin-top:15px">✦ Create Video</button>
+<div id="status">Ready to create</div>
+</section>
+
+<section class="panel">
+<h3>Video preview</h3>
+<canvas id="canvas" width="1280" height="720"></canvas>
+<div class="actions">
+<button id="download" disabled>⬇ Download WebM</button>
+<button id="stop" disabled style="background:#374151">Stop</button>
+</div>
+<p class="small">Experimental browser animation · WebM export</p>
+</section>
+</main>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const promptEl=document.getElementById("prompt");
+const themeEl=document.getElementById("theme");
+const ratioEl=document.getElementById("ratio");
+const durationEl=document.getElementById("duration");
+const motionEl=document.getElementById("motion");
+const styleEl=document.getElementById("style");
+const cameraEl=document.getElementById("camera");
+const statusEl=document.getElementById("status");
+const generateBtn=document.getElementById("generate");
+const downloadBtn=document.getElementById("download");
+const stopBtn=document.getElementById("stop");
+const enhanceBtn=document.getElementById("enhance");
+
+let recorder=null,stream=null,chunks=[],raf=null,stopped=false;
+
+function resizeCanvas(){
+const r=ratioEl.value;
+if(r==="9:16"){canvas.width=720;canvas.height=1280}
+else if(r==="1:1"){canvas.width=900;canvas.height=900}
+else{canvas.width=1280;canvas.height=720}
+preview();
+}
+
+function colors(theme){
+const map={
+cinematic:["#182848","#05070e"],
+space:["#3c1361","#050014"],
+sunset:["#ff7a45","#421452"],
+nature:["#14532d","#052e16"],
+neon:["#16104c","#050511"]
+};
+return map[theme]||map.cinematic;
+}
+
+function wrapText(text,maxWidth,font){
+ctx.font=font;
+let words=text.split(/\s+/),lines=[],line="";
+for(let word of words){
+let test=line?line+" "+word:word;
+if(ctx.measureText(test).width>maxWidth&&line){
+lines.push(line);line=word;
+}else line=test;
+}
+if(line)lines.push(line);
+return lines;
+}
+
+function draw(t){
+const W=canvas.width,H=canvas.height;
+const theme=themeEl.value;
+const motion=motionEl.value;
+const camera=cameraEl.value;
+const [c1,c2]=colors(theme);
+
+let grad=ctx.createLinearGradient(0,0,W,H);
+grad.addColorStop(0,c1);
+grad.addColorStop(1,c2);
+ctx.fillStyle=grad;
+ctx.fillRect(0,0,W,H);
+
+// Atmospheric particles
+for(let i=0;i<24;i++){
+let x=(i*179+t*(motion==="drift"?60:25))%W;
+let y=(i*113+Math.sin(t*.7+i)*80)%H;
+let radius=2+(i%5);
+ctx.beginPath();
+ctx.arc(x,y,radius,0,Math.PI*2);
+ctx.fillStyle="rgba(255,255,255,"+(0.1+(i%4)*.04)+")";
+ctx.fill();
+}
+
+// Camera movement simulation
+let cameraOffset=0;
+if(camera.includes("forward"))cameraOffset=Math.sin(t*.5)*20;
+if(camera.includes("orbit"))cameraOffset=Math.sin(t*.8)*40;
+if(camera.includes("panning"))cameraOffset=Math.sin(t*.6)*50;
+if(camera.includes("aerial"))cameraOffset=Math.sin(t*.5)*25;
+
+let centerX=W/2+cameraOffset;
+let centerY=H*.40;
+let pulse=Math.sin(t*1.5)*15;
+let orb=H*.12+pulse;
+
+ctx.save();
+ctx.shadowColor="#ffffff";
+ctx.shadowBlur=50;
+ctx.beginPath();
+ctx.arc(centerX,centerY,orb,0,Math.PI*2);
+ctx.fillStyle="rgba(255,255,255,.07)";
+ctx.fill();
+ctx.restore();
+
+// Prompt text
+let text=promptEl.value.trim()||"Your imagination";
+let maxWidth=W*.82;
+let fontSize=Math.min(W*.075,H*.075);
+fontSize=Math.max(28,fontSize);
+let font="bold "+fontSize+"px Arial";
+let lines=wrapText(text,maxWidth,font).slice(0,8);
+let lineHeight=fontSize*1.35;
+let total=lines.length*lineHeight;
+let startY=H*.60-total/2;
+
+let scale=1;
+if(motion==="zoom")scale=1+Math.sin(t*.5)*.04;
+if(motion==="float")startY+=Math.sin(t*1.2)*12;
+if(motion==="drift")centerX+=Math.sin(t*.5)*20;
+
+ctx.save();
+ctx.translate(W/2,startY);
+ctx.scale(scale,scale);
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+ctx.font=font;
+ctx.shadowColor="rgba(0,0,0,.6)";
+ctx.shadowBlur=25;
+ctx.fillStyle="#ffffff";
+
+lines.forEach((line,i)=>{
+ctx.fillText(line,0,i*lineHeight);
+});
+ctx.restore();
+
+ctx.textAlign="center";
+ctx.font=Math.max(16,W*.025)+"px Arial";
+ctx.fillStyle="rgba(255,255,255,.65)";
+ctx.fillText("MOTIONAI STUDIO",W/2,H-35);
+}
+
+function preview(){
+draw(0);
+}
+
+enhanceBtn.onclick=()=>{
+let original=promptEl.value.trim();
+
+if(!original){
+statusEl.textContent="Write your prompt first.";
+return;
+}
+
+if(original.includes("cinematic composition")&&original.includes("volumetric lighting")){
+statusEl.textContent="Your prompt is already enhanced!";
+return;
+}
+
+const styles={
+realistic:"photorealistic details, realistic textures, natural lighting",
+cinematic:"cinematic movie composition, dramatic lighting, film atmosphere",
+anime:"beautiful anime art style, detailed illustration, vibrant colors",
+fantasy:"magical fantasy atmosphere, imaginative world, rich details",
+animation:"high quality 3D animation, detailed environment, smooth animated look"
+};
+
+let enhanced=original+
+". "+cameraEl.value+
+", "+styles[styleEl.value]+
+", "+themeEl.value+" atmosphere"+
+", "+motionEl.value+" motion"+
+", cinematic composition, volumetric lighting, atmospheric depth, visually stunning, highly detailed";
+
+promptEl.value=enhanced;
+preview();
+statusEl.textContent="Prompt enhanced! Ready to create.";
+};
+
+ratioEl.onchange=resizeCanvas;
+themeEl.onchange=preview;
+motionEl.onchange=preview;
+styleEl.onchange=preview;
+cameraEl.onchange=preview;
+promptEl.oninput=preview;
+
+generateBtn.onclick=()=>{
+const prompt=promptEl.value.trim();
+
+if(!prompt){
+statusEl.textContent="Enter a prompt first.";
+return;
+}
+
+if(!canvas.captureStream||!window.MediaRecorder){
+statusEl.textContent="Video export is not supported in this browser.";
+return;
+}
+
+chunks=[];
+stopped=false;
+downloadBtn.disabled=true;
+generateBtn.disabled=true;
+stopBtn.disabled=false;
+
+stream=canvas.captureStream(30);
+let mime="";
+
+for(const type of ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"]){
+if(MediaRecorder.isTypeSupported(type)){mime=type;break}
+}
+
+recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+
+recorder.ondataavailable=e=>{
+if(e.data.size)chunks.push(e.data);
+};
+
+recorder.onstop=()=>{
+if(stream)stream.getTracks().forEach(track=>track.stop());
+generateBtn.disabled=false;
+stopBtn.disabled=true;
+
+if(chunks.length===0){
+statusEl.textContent="No video data recorded.";
+return;
+}
+
+const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
+const url=URL.createObjectURL(blob);
+
+downloadBtn.disabled=false;
+downloadBtn.onclick=()=>{
+const a=document.createElement("a");
+a.href=url;
+a.download="motionai-video.webm";
+a.click();
+};
+
+statusEl.textContent="Video created! Ready to download.";
+};
+
+recorder.start();
+
+let start=performance.now();
+let seconds=Number(durationEl.value);
+
+function frame(now){
+if(stopped)return;
+let elapsed=(now-start)/1000;
+draw(elapsed);
+
+statusEl.textContent="Creating video · "+Math.min(seconds,Math.floor(elapsed))+" / "+seconds+" seconds";
+
+if(elapsed>=seconds){
+recorder.stop();
+return;
+}
+
+raf=requestAnimationFrame(frame);
+}
+
+raf=requestAnimationFrame(frame);
+};
+
+stopBtn.onclick=()=>{
+stopped=true;
+if(raf)cancelAnimationFrame(raf);
+if(recorder&&recorder.state!=="inactive")recorder.stop();
+statusEl.textContent="Stopped.";
+};
+
+resizeCanvas();
+</script>
+</body>
+</html>
+
