@@ -3,174 +3,264 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MotionAI Studio</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:25px}
-header h1{font-size:32px;margin:5px}
-header p{color:#9ca3af}
-main{max-width:900px;margin:auto;padding:15px}
-.card{background:#151c30;border:1px solid #27334b;border-radius:18px;padding:20px;margin-bottom:20px}
-textarea,select{width:100%;padding:14px;border-radius:10px;background:#0b1020;color:white;border:1px solid #34435e;margin:10px 0;font-size:16px}
-button{border:0;border-radius:10px;padding:14px 20px;background:#6366f1;color:white;font-weight:bold;font-size:16px;cursor:pointer}
-button:disabled{opacity:.5}
-canvas{width:100%;max-width:720px;aspect-ratio:16/9;background:#080c18;border-radius:12px;display:block;margin:15px auto}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.row button{flex:1}
-#status{color:#a5b4fc;text-align:center;padding:10px}
-footer{text-align:center;color:#64748b;padding:20px}
+body{margin:0;background:#080b14;color:#f5f7ff;font-family:system-ui,Arial,sans-serif}
+header{padding:22px;text-align:center;border-bottom:1px solid #20283a}
+header h1{margin:0;font-size:28px;letter-spacing:1px}
+header p{color:#9ba7c1;margin:6px}
+main{max-width:1050px;margin:auto;padding:18px}
+.panel{background:#121827;border:1px solid #253149;border-radius:18px;padding:20px;margin-bottom:18px}
+label{display:block;margin:12px 0 6px;color:#c4cbe0;font-size:14px}
+textarea,select{width:100%;background:#080e1c;color:white;border:1px solid #33425d;border-radius:10px;padding:12px;font-size:16px}
+textarea{resize:vertical}
+button{padding:13px;border:0;border-radius:11px;background:linear-gradient(120deg,#6366f1,#8b5cf6);color:white;font-weight:700;font-size:15px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+canvas{display:block;width:100%;height:auto;background:#050711;border-radius:14px;margin:12px 0}
+.actions{display:flex;gap:10px}
+.actions button{flex:1}
+#status{text-align:center;color:#a5b4fc;padding:10px}
+.small{color:#94a3b8;font-size:12px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:10px}.panel{padding:15px}}
 </style>
 </head>
 <body>
+
 <header>
-<h1>✨ MotionAI Studio</h1>
-<p>Turn your imagination into motion.</p>
+<h1>✦ MotionAI Studio</h1>
+<p>Bring your words to life.</p>
 </header>
+
 <main>
-<div class="card">
-<h3>Describe your video</h3>
-<textarea id="prompt" rows="4" placeholder="Describe the video you want to create..."></textarea>
-<label>Video style</label>
-<select id="style">
+<section class="panel">
+<label for="prompt">Your creative prompt</label>
+<textarea id="prompt" rows="4" placeholder="A futuristic city at night, glowing neon lights, drifting clouds..."></textarea>
+
+<div class="grid">
+<div>
+<label>Visual theme</label>
+<select id="theme">
 <option value="cinematic">Cinematic</option>
-<option value="space">Space</option>
+<option value="space">Deep Space</option>
 <option value="sunset">Sunset</option>
-<option value="minimal">Minimal</option>
+<option value="nature">Nature</option>
+<option value="neon">Neon</option>
 </select>
+</div>
+<div>
+<label>Aspect ratio</label>
+<select id="ratio">
+<option value="16:9">Landscape · 16:9</option>
+<option value="9:16">Portrait · 9:16</option>
+<option value="1:1">Square · 1:1</option>
+</select>
+</div>
+<div>
 <label>Duration</label>
 <select id="duration">
 <option value="5">5 seconds</option>
 <option value="10">10 seconds</option>
 <option value="15">15 seconds</option>
 </select>
-<button id="generate" style="width:100%">✨ Generate Video</button>
-<div id="status">Ready</div>
 </div>
-<div class="card">
-<h3>Preview</h3>
+<div>
+<label>Motion</label>
+<select id="motion">
+<option value="float">Floating</option>
+<option value="zoom">Slow zoom</option>
+<option value="drift">Drifting</option>
+</select>
+</div>
+</div>
+
+<button id="generate" style="width:100%;margin-top:15px">✦ Create Video</button>
+<div id="status">Ready to create</div>
+</section>
+
+<section class="panel">
+<h3>Video preview</h3>
 <canvas id="canvas" width="1280" height="720"></canvas>
-<div class="row">
-<button id="download" disabled>⬇ Download Video</button>
-<button id="stop" disabled style="background:#475569">Stop</button>
+<div class="actions">
+<button id="download" disabled>⬇ Download WebM</button>
+<button id="stop" disabled style="background:#374151">Stop</button>
 </div>
-</div>
+<p class="small">Experimental browser animation · WebM export</p>
+</section>
 </main>
-<footer>MotionAI Studio · Experimental Free Video Maker</footer>
 
 <script>
 const canvas=document.getElementById("canvas");
 const ctx=canvas.getContext("2d");
-const promptBox=document.getElementById("prompt");
-const styleBox=document.getElementById("style");
-const durationBox=document.getElementById("duration");
-const statusBox=document.getElementById("status");
+const promptEl=document.getElementById("prompt");
+const themeEl=document.getElementById("theme");
+const ratioEl=document.getElementById("ratio");
+const durationEl=document.getElementById("duration");
+const motionEl=document.getElementById("motion");
+const statusEl=document.getElementById("status");
 const generateBtn=document.getElementById("generate");
 const downloadBtn=document.getElementById("download");
 const stopBtn=document.getElementById("stop");
 
-let recorder=null, chunks=[], animation=null, stream=null, stopped=false;
+let recorder=null,stream=null,chunks=[],raf=null,stopped=false;
 
-function draw(t,text,style){
-const W=canvas.width,H=canvas.height;
-let bg1="#101a40",bg2="#060816";
-if(style==="space"){bg1="#301050";bg2="#050014";}
-if(style==="sunset"){bg1="#ff7847";bg2="#31114b";}
-if(style==="minimal"){bg1="#334155";bg2="#0f172a";}
-
-const grad=ctx.createLinearGradient(0,0,W,H);
-grad.addColorStop(0,bg1);grad.addColorStop(1,bg2);
-ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-
-// Animated glowing circles
-for(let i=0;i<15;i++){
-let x=(i*137+t*25)%W;
-let y=(i*83+Math.sin(t+i)*70)%H;
-ctx.beginPath();
-ctx.arc(x,y,2+(i%4),0,Math.PI*2);
-ctx.fillStyle="rgba(255,255,255,0.22)";
-ctx.fill();
+function resizeCanvas(){
+const r=ratioEl.value;
+if(r==="9:16"){canvas.width=720;canvas.height=1280}
+else if(r==="1:1"){canvas.width=900;canvas.height=900}
+else{canvas.width=1280;canvas.height=720}
+preview();
 }
 
-// Central motion effect
-let pulse=100+Math.sin(t*2)*25;
-ctx.beginPath();
-ctx.arc(W/2,H/2-50,pulse,0,Math.PI*2);
-ctx.fillStyle="rgba(255,255,255,0.06)";
-ctx.fill();
+function colors(theme){
+const map={
+cinematic:["#182848","#05070e"],
+space:["#3c1361","#050014"],
+sunset:["#ff7a45","#421452"],
+nature:["#14532d","#052e16"],
+neon:["#16104c","#050511"]
+};
+return map[theme]||map.cinematic;
+}
 
-ctx.textAlign="center";
-ctx.textBaseline="middle";
-ctx.fillStyle="white";
-ctx.shadowColor="rgba(0,0,0,0.5)";
-ctx.shadowBlur=15;
-
-let words=text.trim().split(/\s+/);
-let lines=[];
-let line="";
-ctx.font="bold 54px Arial";
-
+function wrapText(text,maxWidth,font){
+ctx.font=font;
+let words=text.split(/\s+/),lines=[],line="";
 for(let word of words){
 let test=line?line+" "+word:word;
-if(ctx.measureText(test).width>W-160 && line){
+if(ctx.measureText(test).width>maxWidth&&line){
 lines.push(line);line=word;
 }else line=test;
 }
 if(line)lines.push(line);
+return lines;
+}
 
-lines=lines.slice(0,5);
-let lineHeight=70;
-let startY=H/2-((lines.length-1)*lineHeight)/2+40;
+function draw(t){
+const W=canvas.width,H=canvas.height;
+const theme=themeEl.value;
+const motion=motionEl.value;
+const [c1,c2]=colors(theme);
 
-lines.forEach((l,i)=>{
-ctx.fillText(l,W/2,startY+i*lineHeight);
+let grad=ctx.createLinearGradient(0,0,W,H);
+grad.addColorStop(0,c1);
+grad.addColorStop(1,c2);
+ctx.fillStyle=grad;
+ctx.fillRect(0,0,W,H);
+
+// Atmospheric circles
+for(let i=0;i<24;i++){
+let x=(i*179+t*(motion==="drift"?60:25))%W;
+let y=(i*113+Math.sin(t*.7+i)*80)%H;
+let radius=2+(i%5);
+ctx.beginPath();
+ctx.arc(x,y,radius,0,Math.PI*2);
+ctx.fillStyle="rgba(255,255,255,"+(0.1+(i%4)*.04)+")";
+ctx.fill();
+}
+
+// Moving luminous orb
+let centerX=W/2,centerY=H*.40;
+let pulse= Math.sin(t*1.5)*15;
+let orb=H*.12+pulse;
+
+ctx.save();
+ctx.shadowColor="#ffffff";
+ctx.shadowBlur=50;
+ctx.beginPath();
+ctx.arc(centerX,centerY,orb,0,Math.PI*2);
+ctx.fillStyle="rgba(255,255,255,.07)";
+ctx.fill();
+ctx.restore();
+
+// Main prompt text
+let text=promptEl.value.trim()||"Your imagination";
+let maxWidth=W*.82;
+let fontSize=Math.min(W*.075,H*.075);
+fontSize=Math.max(28,fontSize);
+let font="bold "+fontSize+"px Arial";
+let lines=wrapText(text,maxWidth,font).slice(0,8);
+let lineHeight=fontSize*1.35;
+let total=lines.length*lineHeight;
+let startY=H*.60-total/2;
+
+// Motion effect
+let scale=1;
+if(motion==="zoom")scale=1+Math.sin(t*.5)*.04;
+if(motion==="float")startY+=Math.sin(t*1.2)*12;
+if(motion==="drift")centerX+=Math.sin(t*.5)*20;
+
+ctx.save();
+ctx.translate(W/2,startY);
+ctx.scale(scale,scale);
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+ctx.font=font;
+ctx.shadowColor="rgba(0,0,0,.6)";
+ctx.shadowBlur=25;
+ctx.fillStyle="#ffffff";
+
+lines.forEach((line,i)=>{
+ctx.fillText(line,0,i*lineHeight);
 });
+ctx.restore();
 
-ctx.shadowBlur=0;
-ctx.font="24px Arial";
-ctx.fillStyle="rgba(255,255,255,0.7)";
-ctx.fillText("MOTIONAI STUDIO",W/2,H-55);
+ctx.textAlign="center";
+ctx.font=Math.max(16,W*.025)+"px Arial";
+ctx.fillStyle="rgba(255,255,255,.65)";
+ctx.fillText("MOTIONAI STUDIO",W/2,H-35);
 }
 
-function renderStill(text,style){
-draw(0,text,style);
+function preview(){
+draw(0);
 }
+
+ratioEl.onchange=resizeCanvas;
+themeEl.onchange=preview;
+motionEl.onchange=preview;
+promptEl.oninput=preview;
 
 generateBtn.onclick=()=>{
-const text=promptBox.value.trim();
-if(!text){
-statusBox.textContent="Please enter a video prompt first.";
+const prompt=promptEl.value.trim();
+if(!prompt){
+statusEl.textContent="Enter a prompt first.";
+return;
+}
+if(!canvas.captureStream||!window.MediaRecorder){
+statusEl.textContent="Video export is not supported in this browser.";
 return;
 }
 
-if(!canvas.captureStream || !window.MediaRecorder){
-statusBox.textContent="Video recording is not supported in this browser.";
-return;
-}
-
-stopped=false;
 chunks=[];
+stopped=false;
 downloadBtn.disabled=true;
 generateBtn.disabled=true;
 stopBtn.disabled=false;
 
-const seconds=Number(durationBox.value);
-const selectedStyle=styleBox.value;
-const fps=30;
-stream=canvas.captureStream(fps);
-
-let supportedType="";
+stream=canvas.captureStream(30);
+let mime="";
 for(const type of ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"]){
-if(MediaRecorder.isTypeSupported(type)){supportedType=type;break;}
+if(MediaRecorder.isTypeSupported(type)){mime=type;break}
 }
-recorder=new MediaRecorder(stream,supportedType?{mimeType:supportedType}:{});
+
+recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
 
 recorder.ondataavailable=e=>{
-if(e.data.size>0)chunks.push(e.data);
+if(e.data.size)chunks.push(e.data);
 };
 
 recorder.onstop=()=>{
+if(stream)stream.getTracks().forEach(track=>track.stop());
+generateBtn.disabled=false;
+stopBtn.disabled=true;
+
+if(chunks.length===0){
+statusEl.textContent="No video data recorded.";
+return;
+}
+
 const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});
 const url=URL.createObjectURL(blob);
 downloadBtn.disabled=false;
@@ -180,51 +270,37 @@ a.href=url;
 a.download="motionai-video.webm";
 a.click();
 };
-statusBox.textContent="Video ready! Download it below.";
-generateBtn.disabled=false;
-stopBtn.disabled=true;
-if(stream)stream.getTracks().forEach(track=>track.stop());
+statusEl.textContent="Video created! Ready to download.";
 };
 
 recorder.start();
-const start=performance.now();
+let start=performance.now();
+let seconds=Number(durationEl.value);
 
 function frame(now){
 if(stopped)return;
-let t=(now-start)/1000;
-draw(t,text,selectedStyle);
-statusBox.textContent="Generating animation... "+Math.min(seconds,Math.floor(t))+"s / "+seconds+"s";
+let elapsed=(now-start)/1000;
+draw(elapsed);
+statusEl.textContent="Creating video · "+Math.min(seconds,Math.floor(elapsed))+" / "+seconds+" seconds";
 
-if(t>=seconds){
+if(elapsed>=seconds){
 recorder.stop();
 return;
 }
-animation=requestAnimationFrame(frame);
+raf=requestAnimationFrame(frame);
 }
-
-animation=requestAnimationFrame(frame);
+raf=requestAnimationFrame(frame);
 };
 
 stopBtn.onclick=()=>{
 stopped=true;
-if(animation)cancelAnimationFrame(animation);
+if(raf)cancelAnimationFrame(raf);
 if(recorder&&recorder.state!=="inactive")recorder.stop();
-statusBox.textContent="Generation stopped.";
+statusEl.textContent="Stopped.";
 };
 
-promptBox.addEventListener("input",()=>{
-if(!recorder||recorder.state==="inactive"){
-renderStill(promptBox.value||"Your imagination",styleBox.value);
-}
-});
-
-styleBox.onchange=()=>{
-if(!recorder||recorder.state==="inactive"){
-renderStill(promptBox.value||"Your imagination",styleBox.value);
-}
-};
-
-renderStill("Your imagination", "cinematic");
+resizeCanvas();
 </script>
 </body>
 </html>
+
